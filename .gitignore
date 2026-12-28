@@ -10,3 +10,7 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# Build & dependencies
+node_modules/
+dist/

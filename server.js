@@ -15,6 +15,7 @@ const PRIVATE_FILES = new Set([
   '/metadata.json',
   '/vercel.json',
   '/README.md',
+  '/build.mjs',
 ]);
 
 app.use((req, res, next) => {

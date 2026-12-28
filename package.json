@@ -1,0 +1,16 @@
+{
+  "name": "daimokudamas",
+  "version": "1.0.0",
+  "description": "Aplicación interactiva y red de Daimoku para la División Femenina y Juvenil Femenina de la SGI.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js",
+    "lint": "node --check server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

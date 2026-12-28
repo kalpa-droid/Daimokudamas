@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Daimokudamas</title>
+    <meta name="description" content="Aplicación interactiva y red de Daimoku para la División Femenina y Juvenil Femenina de la SGI.">
+    <meta property="og:title" content="Daimokudamas">
+    <meta property="og:description" content="Aplicación interactiva y red de Daimoku para la División Femenina y Juvenil Femenina de la SGI.">
     
     <!-- PWA Meta Tags (Optimizado para Android y iOS) -->
     <link rel="manifest" href="manifest.json">
@@ -260,6 +263,66 @@
         .reset-lever.active { background: rgba(212, 175, 55, 0.3); }
         .reset-lever.active::after { transform: translateX(22px); }
 
+        /* --- PALANCA DE SONIDO (JUNTO A INICIAR DAIMOKU) --- */
+        .sound-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(212, 175, 55, 0.55);
+            border-radius: 9999px;
+            padding: 10px 14px;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(212, 175, 55, 0.22);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+            outline: none;
+        }
+        .sound-toggle:hover {
+            box-shadow: 0 6px 20px rgba(212, 175, 55, 0.35);
+            border-color: rgba(212, 175, 55, 0.85);
+            transform: translateY(-1px);
+        }
+        .sound-toggle:active { transform: scale(0.96); }
+        .sound-toggle-icon {
+            width: 22px;
+            height: 22px;
+            color: #9c7f21;
+            transition: color 0.25s ease;
+            flex-shrink: 0;
+        }
+        .sound-toggle:not(.active) .sound-toggle-icon {
+            color: #9ca3af;
+        }
+        .sound-lever-track {
+            width: 44px;
+            height: 24px;
+            background: rgba(0, 0, 0, 0.12);
+            border-radius: 12px;
+            position: relative;
+            transition: background 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            flex-shrink: 0;
+        }
+        .sound-lever-track::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            background: #ffffff;
+            border-radius: 50%;
+            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.28s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        .sound-toggle.active .sound-lever-track {
+            background: linear-gradient(135deg, #D4AF37 0%, #e6cb6a 100%);
+        }
+        .sound-toggle.active .sound-lever-track::after {
+            transform: translateX(20px);
+            background: #ffffff;
+        }
+
     </style>
 </head>
 <body class="p-3 md:p-6 pb-24">
@@ -326,9 +389,25 @@
                 </div>
             </div>
 
-            <button id="startBtn" class="font-elegant text-2xl md:text-3xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-white px-12 py-4 rounded-full shadow-[0_4px_20px_rgba(212,175,55,0.4)] hover:shadow-[0_6px_25px_rgba(212,175,55,0.7)] transition-all transform hover:-translate-y-1 active:scale-95">
-                Iniciar Daimoku
-            </button>
+            <div class="flex items-center justify-center gap-4 flex-wrap">
+                <button id="startBtn" class="font-elegant text-2xl md:text-3xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-white px-10 md:px-12 py-4 rounded-full shadow-[0_4px_20px_rgba(212,175,55,0.4)] hover:shadow-[0_6px_25px_rgba(212,175,55,0.7)] transition-all transform hover:-translate-y-1 active:scale-95">
+                    Iniciar Daimoku
+                </button>
+                <button id="soundToggle" type="button" class="sound-toggle active" role="switch" aria-checked="true" aria-label="Sonido de Daimoku activado" title="Sonido de Daimoku activado">
+                    <svg id="soundOnIcon" class="sound-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                    <svg id="soundOffIcon" class="sound-toggle-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <line x1="23" y1="9" x2="17" y2="15"></line>
+                        <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                    <span class="sound-lever-track" aria-hidden="true"></span>
+                </button>
+            </div>
+            <audio id="daimokuBgAudio" src="/assets/aistudio/Daimoku_d48db643.mp3" preload="metadata" loop></audio>
         </section>
 
         <!-- SECCIÓN 4: DAIMOKUGRAMA -->
@@ -550,37 +629,223 @@
             myEndTimeBadge.classList.remove('hidden');
         }
 
+        // --- SONIDO DE FONDO DE DAIMOKU Y 3 CAMPANAS ---
+        const daimokuBgAudio = document.getElementById('daimokuBgAudio');
+        const soundToggleBtn = document.getElementById('soundToggle');
+        const soundOnIcon = document.getElementById('soundOnIcon');
+        const soundOffIcon = document.getElementById('soundOffIcon');
+        const bgSoundStorageKey = 'daimokudamas_bg_sound';
+        const FADE_OUT_SECONDS = 8;
+
+        let bgSoundEnabled = localStorage.getItem(bgSoundStorageKey) !== 'false';
+        let bgAudioSource = null;
+        let bgGainNode = null;
+        let bgUseGainNode = false;
+        let isFadingOut = false;
+        let fadeFallbackInterval = null;
+        let sessionTotalSeconds = 0;
+
+        function ensureAudioContext() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function ensureBgAudioGraph() {
+            const ctx = ensureAudioContext();
+            if (!bgAudioSource && daimokuBgAudio) {
+                try {
+                    bgAudioSource = ctx.createMediaElementSource(daimokuBgAudio);
+                    bgGainNode = ctx.createGain();
+                    bgGainNode.gain.setValueAtTime(1, ctx.currentTime);
+                    bgAudioSource.connect(bgGainNode);
+                    bgGainNode.connect(ctx.destination);
+                    bgUseGainNode = true;
+                } catch (err) {
+                    console.warn('No se pudo usar GainNode para el fundido, usando volume:', err);
+                    bgUseGainNode = false;
+                }
+            }
+        }
+
+        function stopFadeFallback() {
+            if (fadeFallbackInterval) {
+                clearInterval(fadeFallbackInterval);
+                fadeFallbackInterval = null;
+            }
+        }
+
+        function setBgGainImmediate(value) {
+            stopFadeFallback();
+            const v = Math.max(0, Math.min(1, value));
+            if (bgUseGainNode && bgGainNode && audioCtx) {
+                const now = audioCtx.currentTime;
+                bgGainNode.gain.cancelScheduledValues(now);
+                bgGainNode.gain.setValueAtTime(v, now);
+            } else {
+                try { daimokuBgAudio.volume = v; } catch (e) {}
+            }
+        }
+
+        function startBgFadeOut(durationSec) {
+            stopFadeFallback();
+            const d = Math.max(0.5, durationSec);
+            isFadingOut = true;
+            if (bgUseGainNode && bgGainNode && audioCtx) {
+                const now = audioCtx.currentTime;
+                const currentGain = Math.max(0.001, bgGainNode.gain.value);
+                bgGainNode.gain.cancelScheduledValues(now);
+                bgGainNode.gain.setValueAtTime(currentGain, now);
+                bgGainNode.gain.linearRampToValueAtTime(0.0001, now + d);
+            } else {
+                const steps = 20;
+                const stepMs = (d * 1000) / steps;
+                let startVol = 1;
+                try { startVol = daimokuBgAudio.volume; } catch (e) {}
+                let step = 0;
+                fadeFallbackInterval = setInterval(() => {
+                    step++;
+                    const nextVol = Math.max(0, startVol * (1 - step / steps));
+                    try { daimokuBgAudio.volume = nextVol; } catch (e) {}
+                    if (step >= steps) stopFadeFallback();
+                }, stepMs);
+            }
+        }
+
+        function syncSoundToggleUI() {
+            soundToggleBtn.classList.toggle('active', bgSoundEnabled);
+            soundToggleBtn.setAttribute('aria-checked', String(bgSoundEnabled));
+            const label = bgSoundEnabled ? 'Sonido de Daimoku activado' : 'Sonido de Daimoku desactivado';
+            soundToggleBtn.setAttribute('aria-label', label);
+            soundToggleBtn.title = label;
+            soundOnIcon.classList.toggle('hidden', !bgSoundEnabled);
+            soundOffIcon.classList.toggle('hidden', bgSoundEnabled);
+        }
+
+        function startBgAudioForCurrentTime() {
+            if (!bgSoundEnabled || !daimokuBgAudio) return;
+            ensureBgAudioGraph();
+            const fadeWindow = Math.min(FADE_OUT_SECONDS, sessionTotalSeconds > 0 ? Math.max(2, sessionTotalSeconds / 3) : FADE_OUT_SECONDS);
+            if (timeRemaining > 0 && timeRemaining <= fadeWindow) {
+                setBgGainImmediate(timeRemaining / fadeWindow);
+                startBgFadeOut(timeRemaining);
+            } else {
+                isFadingOut = false;
+                setBgGainImmediate(1);
+            }
+            daimokuBgAudio.loop = true;
+            daimokuBgAudio.play().catch((err) => console.warn('No se pudo reproducir el audio de fondo:', err));
+        }
+
+        function pauseBgAudio() {
+            stopFadeFallback();
+            if (bgUseGainNode && bgGainNode && audioCtx) {
+                const now = audioCtx.currentTime;
+                const currentVal = bgGainNode.gain.value;
+                bgGainNode.gain.cancelScheduledValues(now);
+                bgGainNode.gain.setValueAtTime(currentVal, now);
+            }
+            isFadingOut = false;
+            if (daimokuBgAudio) daimokuBgAudio.pause();
+        }
+
+        function stopAndResetBgAudio() {
+            stopFadeFallback();
+            isFadingOut = false;
+            if (daimokuBgAudio) {
+                daimokuBgAudio.pause();
+                daimokuBgAudio.currentTime = 0;
+            }
+            setBgGainImmediate(1);
+        }
+
+        function playThreeBells() {
+            const ctx = ensureAudioContext();
+            const startBase = ctx.currentTime + 0.15;
+            const bellSpacing = 1.65;
+            const bellPartials = [
+                { freq: 528, gain: 0.24, decay: 2.8 },
+                { freq: 1056, gain: 0.08, decay: 2.1 },
+                { freq: 1584, gain: 0.04, decay: 1.5 },
+                { freq: 2112, gain: 0.02, decay: 1.0 }
+            ];
+
+            for (let b = 0; b < 3; b++) {
+                const strikeTime = startBase + b * bellSpacing;
+                bellPartials.forEach((partial) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(partial.freq, strikeTime);
+                    gain.gain.setValueAtTime(0.0001, strikeTime);
+                    gain.gain.linearRampToValueAtTime(partial.gain, strikeTime + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, strikeTime + partial.decay);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(strikeTime);
+                    osc.stop(strikeTime + partial.decay + 0.05);
+                });
+            }
+        }
+
+        syncSoundToggleUI();
+        soundToggleBtn.addEventListener('click', () => {
+            bgSoundEnabled = !bgSoundEnabled;
+            localStorage.setItem(bgSoundStorageKey, String(bgSoundEnabled));
+            syncSoundToggleUI();
+            if (isRunning) {
+                if (bgSoundEnabled) {
+                    startBgAudioForCurrentTime();
+                } else {
+                    pauseBgAudio();
+                }
+            }
+        });
+
         startBtn.addEventListener('click', () => {
             if (isRunning) {
                 clearInterval(timerInterval);
                 isRunning = false;
                 startBtn.textContent = "Continuar Daimoku";
                 myEndTimeBadge.classList.add('hidden');
+                pauseBgAudio();
                 releaseWakeLock();
             } else {
-                if(timeRemaining === 0) {
+                if (timeRemaining === 0) {
                     const h = parseInt(hourPicker.value) * 3600;
                     const m = parseInt(minutePicker.value) * 60;
                     timeRemaining = h + m;
-                    if(timeRemaining === 0) return alert("Por favor selecciona un tiempo mayor a cero.");
+                    sessionTotalSeconds = timeRemaining;
+                    if (timeRemaining === 0) return alert("Por favor selecciona un tiempo mayor a cero.");
                 }
-                
+
                 isRunning = true;
                 startBtn.textContent = "Pausar";
-                
+
+                ensureAudioContext();
+                startBgAudioForCurrentTime();
                 setEndTimeCalculation();
                 requestWakeLock();
-                
+
                 timerInterval = setInterval(() => {
                     timeRemaining--;
                     updateDisplay(timeRemaining);
-                    
+
+                    const fadeWindow = Math.min(FADE_OUT_SECONDS, sessionTotalSeconds > 0 ? Math.max(2, sessionTotalSeconds / 3) : FADE_OUT_SECONDS);
+                    if (bgSoundEnabled && !isFadingOut && timeRemaining > 0 && timeRemaining <= fadeWindow) {
+                        startBgFadeOut(timeRemaining);
+                    }
+
                     if (timeRemaining <= 0) {
                         clearInterval(timerInterval);
                         isRunning = false;
+                        timeRemaining = 0;
                         startBtn.textContent = "Iniciar Daimoku";
                         myEndTimeBadge.classList.add('hidden');
-                        playElegantChime();
+                        stopAndResetBgAudio();
+                        playThreeBells();
                         releaseWakeLock();
 
                         const totalMins = (parseInt(hourPicker.value) * 60) + parseInt(minutePicker.value);
@@ -593,7 +858,7 @@
                         setTimeout(() => {
                             alert(`¡Magnífico esfuerzo! ✨\nHas acumulado ${boxesToPaint} perlas para iluminar tu Daimokudamas.`);
                             setPreviewTime();
-                        }, 500);
+                        }, 5200);
                     }
                 }, 1000);
             }
